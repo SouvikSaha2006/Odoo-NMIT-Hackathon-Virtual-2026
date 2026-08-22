@@ -412,3 +412,26 @@
     padding: 30px 24px;
   }
 }
+.form-group select {
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  outline: none;
+  border-radius: 14px;
+  background: #e9eef5;
+  color: #1e293b;
+  box-shadow:
+    inset 4px 4px 8px #c5ccd6,
+    inset -4px -4px 8px #ffffff;
+  cursor: pointer;
+}
+.auth-link {
+  color: #6366f1;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.auth-link:hover {
+  text-decoration: underline;
+}
