@@ -1,6 +1,10 @@
 from typing import List, Literal
 from pydantic import BaseModel, Field
 
+# ==========================================
+# 1. Leave Triage Schemas & Prompts
+# ==========================================
+
 class LeaveTriageDecision(BaseModel):
     summary: str = Field(description="1-sentence objective overview of the leave request.")
     category: Literal["Medical", "Emergency", "Casual/Vacation", "Administrative", "Suspicious"] = Field(
@@ -72,3 +76,47 @@ FEW_SHOT_EXAMPLES = [
         }
     }
 ]
+
+
+# ==========================================
+# 2. Attendance & Burnout Analyzer Schemas & Prompts
+# ==========================================
+
+class AttendanceAnomaly(BaseModel):
+    date: str = Field(description="Date of the detected anomaly (YYYY-MM-DD).")
+    issue_type: Literal["Excessive Overtime", "Chronic Late Arrival", "Early Exit", "Missing Clock-Out", "Irregular Hours"] = Field(
+        description="Type of attendance anomaly detected."
+    )
+    detail: str = Field(description="Brief explanation of the specific issue on that date.")
+
+class AttendanceBurnoutAnalysis(BaseModel):
+    employee_id: str = Field(description="ID of the evaluated employee.")
+    burnout_risk_level: Literal["High", "Medium", "Low"] = Field(
+        description="Assessed risk of employee fatigue or burnout."
+    )
+    burnout_score: float = Field(
+        description="Numeric risk score between 0.0 (healthy) and 1.0 (extreme burnout risk)."
+    )
+    average_daily_hours: float = Field(
+        description="Calculated average daily working hours."
+    )
+    total_overtime_hours: float = Field(
+        description="Total overtime accumulated beyond standard working hours."
+    )
+    anomalies: List[AttendanceAnomaly] = Field(
+        default_factory=list,
+        description="List of specific attendance anomalies detected in the period."
+    )
+    hr_recommendation: str = Field(
+        description="Actionable advice for the HR manager or team lead to support this employee."
+    )
+
+ATTENDANCE_SYSTEM_PROMPT = """You are an expert HR Operations and Workforce Wellness AI for an enterprise HRMS.
+Your task is to analyze employee attendance logs (timestamps of check-in, check-out, and total hours) and generate a structured Burnout & Anomaly Risk report.
+
+Evaluation Rules:
+1. Standard workday is 8.0 hours. Anything above 9.5 hours per day accumulates overtime.
+2. High Burnout Risk: Total overtime > 15 hrs in a pay period, or consecutive days working > 10 hours.
+3. Medium Burnout Risk: Frequent late stays with irregular check-in times.
+4. Low Burnout Risk: Consistent 8-hour workdays with proper rest intervals.
+5. Always output strictly valid JSON matching the AttendanceBurnoutAnalysis schema."""

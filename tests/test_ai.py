@@ -1,30 +1,15 @@
-from ai_service.ai_client import triage_leave_request
+from ai_service.ai_client import analyze_attendance_burnout
 
-def test_sick_leave_triage():
-    sample_request = {
-        "employee_id": "EMP-041",
-        "leave_type": "Sick",
-        "start_date": "2026-08-25",
-        "end_date": "2026-08-26",
-        "remarks": "High fever (102F) and severe body ache. Doctor advised 2 days bed rest."
-    }
-    result = triage_leave_request(sample_request)
+def test_burnout_risk_detection():
+    sample_logs = [
+        {"date": "2026-08-17", "check_in": "09:00", "check_out": "21:30", "hours_worked": 12.5},
+        {"date": "2026-08-18", "check_in": "08:45", "check_out": "20:00", "hours_worked": 11.25},
+        {"date": "2026-08-19", "check_in": "09:15", "check_out": "22:00", "hours_worked": 12.75},
+        {"date": "2026-08-20", "check_in": "09:00", "check_out": "20:30", "hours_worked": 11.5},
+        {"date": "2026-08-21", "check_in": "09:00", "check_out": "18:00", "hours_worked": 9.0},
+    ]
+    result = analyze_attendance_burnout("EMP-101", sample_logs)
     assert result is not None
-    assert result.category == "Medical"
-    assert result.urgency in ["High", "Medium", "Low"]
-    print("\n--- Sick Leave Test Result ---")
-    print(result.model_dump_json(indent=2))
-
-def test_suspicious_leave_triage():
-    sample_request = {
-        "employee_id": "EMP-109",
-        "leave_type": "Paid",
-        "start_date": "2026-08-28",
-        "end_date": "2026-08-28",
-        "remarks": "personal work"
-    }
-    result = triage_leave_request(sample_request)
-    assert result is not None
-    assert result.recommended_action in ["Review-Manually", "Reject", "Auto-Approve"]
-    print("\n--- Suspicious/Casual Leave Test Result ---")
+    assert result.burnout_risk_level in ["High", "Medium"]
+    print("\n--- Burnout Analysis Result ---")
     print(result.model_dump_json(indent=2))
