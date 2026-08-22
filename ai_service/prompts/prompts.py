@@ -1,9 +1,6 @@
 from typing import List, Literal
 from pydantic import BaseModel, Field
 
-# ==========================================
-# 1. Leave Triage Schemas & Prompts
-# ==========================================
 
 class LeaveTriageDecision(BaseModel):
     summary: str = Field(description="1-sentence objective overview of the leave request.")
@@ -78,9 +75,6 @@ FEW_SHOT_EXAMPLES = [
 ]
 
 
-# ==========================================
-# 2. Attendance & Burnout Analyzer Schemas & Prompts
-# ==========================================
 
 class AttendanceAnomaly(BaseModel):
     date: str = Field(description="Date of the detected anomaly (YYYY-MM-DD).")
