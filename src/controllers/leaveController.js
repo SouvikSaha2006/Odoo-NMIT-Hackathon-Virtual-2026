@@ -1,14 +1,13 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-const { triageLeave } = require('../services/aiService');
+import prisma from '../config/db.js';
+import { triageLeave } from '../services/aiService.js';
 
-
-async function applyLeave(req, res) {
+export async function applyLeave(req, res) {
     try {
-        const { userId, type, startDate, endDate, reason } = req.body;
+        const userId = req.user?.userId || req.body.userId;
+        const { type, startDate, endDate, reason } = req.body;
 
         if (!userId || !type || !startDate || !endDate || !reason) {
-            return res.status(400).json({ error: 'Missing required fields' });
+            return res.status(400).json({ error: 'Missing required fields (type, startDate, endDate, reason)' });
         }
 
         const user = await prisma.user.findUnique({
@@ -41,6 +40,7 @@ async function applyLeave(req, res) {
                 endDate,
                 reason,
                 status: initialStatus,
+                adminRemarks: initialStatus === 'APPROVED' ? (aiDecision.suggested_hr_comment || 'Auto-Approved by Gemini AI Triage') : null,
                 aiSummary: aiDecision?.summary || null,
                 aiCategory: aiDecision?.category || null,
                 aiUrgency: aiDecision?.urgency || 'Medium',
@@ -52,17 +52,17 @@ async function applyLeave(req, res) {
         });
 
         return res.status(201).json({
-            message: initialStatus === 'APPROVED' ? 'Leave auto-approved by AI' : 'Leave submitted for HR review',
+            message: initialStatus === 'APPROVED' ? 'Leave auto-approved by AI Triage' : 'Leave submitted for HR review',
             leave: newLeave,
             aiTriage: aiDecision,
         });
     } catch (error) {
         console.error('Error applying leave:', error);
-        return res.status(500).json({ error: 'Internal server error' });
+        return res.status(500).json({ error: error.message || 'Internal server error' });
     }
 }
 
-async function getPendingLeaves(req, res) {
+export async function getPendingLeaves(req, res) {
     try {
         const leaves = await prisma.leaveRequest.findMany({
             include: {
@@ -87,17 +87,24 @@ async function getPendingLeaves(req, res) {
     }
 }
 
-async function updateLeaveStatus(req, res) {
+export async function updateLeaveStatus(req, res) {
     try {
         const { id } = req.params;
         const { status, adminRemarks } = req.body;
 
+        if (status && !['APPROVED', 'REJECTED', 'PENDING'].includes(status)) {
+            return res.status(400).json({ error: 'Invalid status' });
+        }
+
         const updated = await prisma.leaveRequest.update({
             where: { id },
             data: {
-                status,
-                adminRemarks: adminRemarks || undefined,
+                status: status || undefined,
+                adminRemarks: adminRemarks !== undefined ? adminRemarks : undefined,
             },
+            include: {
+                user: { include: { profile: true } }
+            }
         });
 
         return res.json(updated);
@@ -107,8 +114,16 @@ async function updateLeaveStatus(req, res) {
     }
 }
 
-module.exports = {
-    applyLeave,
-    getPendingLeaves,
-    updateLeaveStatus,
-};
+export async function getMyLeaves(req, res) {
+    try {
+        const userId = req.user.userId;
+        const leaves = await prisma.leaveRequest.findMany({
+            where: { userId },
+            orderBy: { createdAt: 'desc' },
+        });
+        return res.json(leaves);
+    } catch (error) {
+        console.error('Error fetching my leaves:', error);
+        return res.status(500).json({ error: error.message });
+    }
+}

@@ -1,154 +1,145 @@
-import { useEffect, useState } from "react";
-import { apiRequest } from "../../api";
+import { useState, useEffect } from "react";
+import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 function Leave() {
-  const [form, setForm] = useState({
-    type: "PAID",
-    startDate: "",
-    endDate: "",
-    reason: "",
-  });
-
+  const { user } = useAuth();
   const [leaves, setLeaves] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [filter, setFilter] = useState("all");
   const [aiResult, setAiResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadLeaves() {
+  const [formData, setFormData] = useState({
+    type: "SICK",
+    startDate: "2026-08-25",
+    endDate: "2026-08-26",
+    reason: "High fever and severe throat infection. Doctor advised 2 days bed rest.",
+  });
+
+  const loadLeaves = async () => {
     try {
-      const data = await apiRequest("/leaves/my-leaves");
+      setLoading(true);
+      const data = await api.getMyLeaves();
       setLeaves(data);
     } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  useEffect(() => {
-    loadLeaves();
-  }, []);
-
-  function handleChange(e) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  }
-
-  async function submitLeave(e) {
-    e.preventDefault();
-
-    setLoading(true);
-    setError("");
-    setMessage("");
-    setAiResult(null);
-
-    if (form.endDate < form.startDate) {
-      setError("End date cannot be before start date.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const data = await apiRequest("/leaves/apply", {
-        method: "POST",
-        body: JSON.stringify(form),
-      });
-
-      setMessage(data.message || "Leave submitted successfully.");
-
-      setAiResult(data.aiTriage || null);
-
-      setForm({
-        type: "PAID",
-        startDate: "",
-        endDate: "",
-        reason: "",
-      });
-
-      await loadLeaves();
-
-    } catch (err) {
-      setError(err.message);
+      console.error("Failed to load leaves:", err);
     } finally {
       setLoading(false);
     }
-  }
+  };
+
+  useEffect(() => {
+    loadLeaves();
+  }, [user]);
+
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setMessage("");
+    setAiResult(null);
+
+    try {
+      const res = await api.applyLeave(formData);
+      setMessage(`🎉 ${res.message || "Leave request submitted successfully!"}`);
+      if (res.aiTriage) {
+        setAiResult(res.aiTriage);
+      }
+      await loadLeaves();
+    } catch (err) {
+      setMessage(`❌ ${err.message || "Failed to submit leave request"}`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredLeaves = leaves.filter((l) => {
+    if (filter === "all") return true;
+    return l.status.toLowerCase() === filter;
+  });
 
   return (
     <div className="leave-page">
-
       <div className="page-header">
         <div>
-          <p>Leave Management</p>
-          <h1>My Leave</h1>
-          <span>
-            Apply for leave and track your requests.
-          </span>
+          <p className="page-category">Employee Workspace / Leave Portal</p>
+          <h1>Leave Management & AI Triage</h1>
+          <span>Submit leave applications with instant Gemini AI classification & auto-approval triage.</span>
         </div>
       </div>
 
-      {error && (
-        <div className="error-message">
-          {error}
-        </div>
-      )}
+      {message && <div className="alert-banner success">{message}</div>}
 
-      {message && (
-        <div className="success-message">
-          {message}
+      <div className="stats-grid">
+        <div className="dashboard-card stat-card">
+          <div className="stat-icon">□</div>
+          <div>
+            <p>Casual Leave</p>
+            <h3>6 Days</h3>
+            <span>Available</span>
+          </div>
         </div>
-      )}
+
+        <div className="dashboard-card stat-card">
+          <div className="stat-icon">□</div>
+          <div>
+            <p>Sick Leave</p>
+            <h3>4 Days</h3>
+            <span>AI Auto-Triage Enabled</span>
+          </div>
+        </div>
+
+        <div className="dashboard-card stat-card">
+          <div className="stat-icon">□</div>
+          <div>
+            <p>Paid Leave</p>
+            <h3>2 Days</h3>
+            <span>Available</span>
+          </div>
+        </div>
+
+        <div className="dashboard-card stat-card">
+          <div className="stat-icon">□</div>
+          <div>
+            <p>Total Balance</p>
+            <h3>12 Days</h3>
+            <span>Annual Allocation</span>
+          </div>
+        </div>
+      </div>
 
       <div className="dashboard-card">
-
         <div className="card-header">
           <div>
             <h2>Apply for Leave</h2>
-            <p>
-              AI will analyse your request and assist HR.
-            </p>
+            <p>Your request will be evaluated in real-time by the Dayflow AI Engine</p>
           </div>
+          <span className="badge-ai">⚡ Real-time Gemini AI Triage</span>
         </div>
 
-        <form
-          className="leave-form"
-          onSubmit={submitLeave}
-        >
-
+        <form className="leave-form" onSubmit={handleSubmit}>
           <div className="form-group">
-
             <label>Leave Type</label>
-
-            <select
-              name="type"
-              value={form.type}
-              onChange={handleChange}
-            >
-              <option value="PAID">
-                Paid Leave
-              </option>
-
-              <option value="SICK">
-                Sick Leave
-              </option>
-
-              <option value="UNPAID">
-                Unpaid Leave
-              </option>
+            <select name="type" value={formData.type} onChange={handleChange} required>
+              <option value="SICK">Sick / Medical Leave (High Priority)</option>
+              <option value="PAID">Paid Leave / Vacation</option>
+              <option value="CASUAL">Casual Leave</option>
+              <option value="UNPAID">Unpaid Leave</option>
             </select>
-
           </div>
 
           <div className="form-row">
-
             <div className="form-group">
               <label>Start Date</label>
-
               <input
                 type="date"
                 name="startDate"
-                value={form.startDate}
+                value={formData.startDate}
                 onChange={handleChange}
                 required
               />
@@ -156,166 +147,136 @@ function Leave() {
 
             <div className="form-group">
               <label>End Date</label>
-
               <input
                 type="date"
                 name="endDate"
-                value={form.endDate}
+                value={formData.endDate}
                 onChange={handleChange}
                 required
               />
             </div>
-
           </div>
 
           <div className="form-group">
-
-            <label>Reason</label>
-
+            <label>Detailed Reason / Remarks</label>
             <textarea
               name="reason"
-              value={form.reason}
+              placeholder="Describe your reason in detail. Clear medical reasons or emergencies receive faster AI auto-approval triage..."
+              rows="3"
+              value={formData.reason}
               onChange={handleChange}
-              placeholder="Enter the reason for your leave..."
-              rows="4"
               required
             />
-
           </div>
 
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={loading}
-          >
-            {loading
-              ? "AI Analysing..."
-              : "Submit Leave Request"}
+          <button type="submit" className="primary-button" disabled={submitting}>
+            {submitting ? "Evaluating with AI Engine..." : "Submit & Run AI Triage"}
           </button>
-
         </form>
+
+        {aiResult && (
+          <div className="ai-decision-card">
+            <div className="ai-decision-header">
+              <div className="ai-sparkle">✨</div>
+              <div>
+                <h3>Gemini AI Triage Assessment</h3>
+                <p>{aiResult.summary}</p>
+              </div>
+              <span className={`ai-badge-recommendation ${aiResult.recommended_action === 'Auto-Approve' ? 'auto-approve' : 'review'}`}>
+                {aiResult.recommended_action} ({Math.round(aiResult.confidence_score * 100)}% Confidence)
+              </span>
+            </div>
+
+            <div className="ai-metrics-grid">
+              <div>
+                <span>Category:</span>
+                <strong>{aiResult.category}</strong>
+              </div>
+              <div>
+                <span>Urgency:</span>
+                <strong className={`urgency-${aiResult.urgency?.toLowerCase()}`}>{aiResult.urgency}</strong>
+              </div>
+              <div>
+                <span>Status:</span>
+                <strong>{aiResult.recommended_action === 'Auto-Approve' ? 'Auto-Approved 🎉' : 'Queued for HR Review ⏳'}</strong>
+              </div>
+            </div>
+
+            {aiResult.risk_factors && aiResult.risk_factors.length > 0 && (
+              <div className="ai-risk-tags">
+                <span>Detected Flags:</span>
+                {aiResult.risk_factors.map((risk, idx) => (
+                  <span key={idx} className="risk-pill">{risk}</span>
+                ))}
+              </div>
+            )}
+
+            {aiResult.suggested_hr_comment && (
+              <div className="ai-suggested-comment">
+                <strong>AI Drafted HR Note:</strong> <em>"{aiResult.suggested_hr_comment}"</em>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {aiResult && (
-        <div className="dashboard-card">
-
-          <div className="card-header">
-            <div>
-              <h2>AI Leave Analysis</h2>
-              <p>
-                AI recommendation for HR review
-              </p>
-            </div>
-          </div>
-
-          <div className="profile-grid">
-
-            <div className="profile-field">
-              <label>Category</label>
-              <strong>
-                {aiResult.category || "N/A"}
-              </strong>
-            </div>
-
-            <div className="profile-field">
-              <label>Urgency</label>
-              <strong>
-                {aiResult.urgency || "N/A"}
-              </strong>
-            </div>
-
-            <div className="profile-field">
-              <label>Recommendation</label>
-              <strong>
-                {aiResult.recommended_action ||
-                  "Review-Manually"}
-              </strong>
-            </div>
-
-            <div className="profile-field">
-              <label>Confidence</label>
-              <strong>
-                {aiResult.confidence_score != null
-                  ? `${Math.round(
-                      aiResult.confidence_score * 100
-                    )}%`
-                  : "N/A"}
-              </strong>
-            </div>
-
-          </div>
-
-          {aiResult.summary && (
-            <p>
-              <strong>Summary:</strong>{" "}
-              {aiResult.summary}
-            </p>
-          )}
-
-          {aiResult.suggested_hr_comment && (
-            <p>
-              <strong>HR Suggestion:</strong>{" "}
-              {aiResult.suggested_hr_comment}
-            </p>
-          )}
-
-        </div>
-      )}
-
       <div className="dashboard-card">
-
         <div className="card-header">
           <div>
-            <h2>Leave History</h2>
-            <p>
-              Your previous and current requests
-            </p>
+            <h2>My Leave History</h2>
+            <p>Your previous and current leave applications with AI triage logs</p>
+          </div>
+
+          <div className="filter-pills">
+            {["all", "pending", "approved", "rejected"].map((f) => (
+              <button
+                key={f}
+                className={`pill-btn ${filter === f ? "active" : ""}`}
+                onClick={() => setFilter(f)}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="leave-table">
+        {loading ? (
+          <p className="loading-text">Loading leave history...</p>
+        ) : filteredLeaves.length > 0 ? (
+          <div className="leave-table">
+            <div className="leave-table-header">
+              <span>Leave Type</span>
+              <span>Date Range</span>
+              <span>Reason</span>
+              <span>AI Urgency & Recommendation</span>
+              <span>Status</span>
+            </div>
 
-          <div className="leave-table-header">
-            <span>Type</span>
-            <span>Date Range</span>
-            <span>Reason</span>
-            <span>Status</span>
-          </div>
-
-          {leaves.length === 0 ? (
-            <p>No leave requests yet.</p>
-          ) : (
-            leaves.map((leave) => (
-              <div
-                className="leave-table-row"
-                key={leave.id}
-              >
-                <span>{leave.type}</span>
-
+            {filteredLeaves.map((leave) => (
+              <div key={leave.id} className="leave-table-row">
+                <span className="bold-cell">{leave.type}</span>
+                <span>{leave.startDate} to {leave.endDate}</span>
+                <span className="reason-cell">{leave.reason}</span>
                 <span>
-                  {leave.startDate} – {leave.endDate}
+                  {leave.aiRecommendation ? (
+                    <div className="ai-mini-badge">
+                      <span className={`urgency-dot ${leave.aiUrgency?.toLowerCase()}`}></span>
+                      <span>{leave.aiRecommendation} ({leave.aiUrgency || 'Med'})</span>
+                    </div>
+                  ) : (
+                    <span className="muted-text">Standard</span>
+                  )}
                 </span>
-
-                <span>{leave.reason}</span>
-
-                <span
-                  className={`status-badge ${
-                    leave.status === "APPROVED"
-                      ? "approved"
-                      : leave.status === "REJECTED"
-                      ? "rejected"
-                      : "pending"
-                  }`}
-                >
+                <span className={`status-badge ${leave.status.toLowerCase()}`}>
                   {leave.status}
                 </span>
               </div>
-            ))
-          )}
-
-        </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-state-text">No leave records matching the filter '{filter}'.</p>
+        )}
       </div>
-
     </div>
   );
 }

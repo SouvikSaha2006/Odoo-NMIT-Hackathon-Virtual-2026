@@ -1,7 +1,6 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+import prisma from './src/config/db.js';
 
-const AI_SERVICE_BASE_URL = 'http://127.0.0.1:8000';
+const AI_SERVICE_BASE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
 
 async function syncLeaveTriage() {
     console.log('\n--- Checking Pending Leave Requests for AI Triage ---');
@@ -43,7 +42,7 @@ async function syncLeaveTriage() {
                     aiUrgency: aiDecision.urgency,
                     aiRecommendation: aiDecision.recommended_action,
                     aiConfidenceScore: aiDecision.confidence_score,
-                    aiRiskFactors: JSON.stringify(aiDecision.risk_factors),
+                    aiRiskFactors: JSON.stringify(aiDecision.risk_factors || []),
                     aiSuggestedComment: aiDecision.suggested_hr_comment,
                     status: aiDecision.recommended_action === 'Auto-Approve' ? 'APPROVED' : 'PENDING'
                 }
@@ -93,7 +92,7 @@ async function syncBurnoutAnalysis() {
                     burnoutScore: analysis.burnout_score,
                     averageDailyHours: analysis.average_daily_hours,
                     totalOvertimeHours: analysis.total_overtime_hours,
-                    anomaliesJson: JSON.stringify(analysis.anomalies),
+                    anomaliesJson: JSON.stringify(analysis.anomalies || []),
                     hrRecommendation: analysis.hr_recommendation
                 }
             });

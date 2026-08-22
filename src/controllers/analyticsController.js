@@ -1,8 +1,7 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-const { analyzeBurnout } = require('../services/aiService');
+import prisma from '../config/db.js';
+import { analyzeBurnout } from '../services/aiService.js';
 
-async function evaluateEmployeeBurnout(req, res) {
+export async function evaluateEmployeeBurnout(req, res) {
     try {
         const { userId } = req.params;
 
@@ -16,7 +15,7 @@ async function evaluateEmployeeBurnout(req, res) {
         }
 
         if (user.attendances.length === 0) {
-            return res.status(400).json({ error: 'No attendance records found for this employee' });
+            return res.status(400).json({ error: 'No attendance records found for this employee to evaluate' });
         }
 
         const aiReport = await analyzeBurnout(user.employeeId, user.attendances);
@@ -32,7 +31,7 @@ async function evaluateEmployeeBurnout(req, res) {
                 burnoutScore: aiReport.burnout_score,
                 averageDailyHours: aiReport.average_daily_hours,
                 totalOvertimeHours: aiReport.total_overtime_hours,
-                anomaliesJson: JSON.stringify(aiReport.anomalies),
+                anomaliesJson: JSON.stringify(aiReport.anomalies || []),
                 hrRecommendation: aiReport.hr_recommendation,
             },
         });
@@ -42,16 +41,18 @@ async function evaluateEmployeeBurnout(req, res) {
                 id: user.id,
                 employeeId: user.employeeId,
                 name: `${user.profile?.firstName || ''} ${user.profile?.lastName || ''}`.trim(),
+                department: user.profile?.department || 'General',
+                jobTitle: user.profile?.jobTitle || 'Staff',
             },
             analysis: savedAnalysis,
         });
     } catch (error) {
         console.error('Error running burnout analysis:', error);
-        return res.status(500).json({ error: 'Internal server error' });
+        return res.status(500).json({ error: error.message || 'Internal server error' });
     }
 }
 
-async function getBurnoutDashboard(req, res) {
+export async function getBurnoutDashboard(req, res) {
     try {
         const reports = await prisma.burnoutAnalysis.findMany({
             include: {
@@ -65,11 +66,6 @@ async function getBurnoutDashboard(req, res) {
         return res.json(reports);
     } catch (error) {
         console.error('Error fetching burnout dashboard:', error);
-        return res.status(500).json({ error: 'Internal server error' });
+        return res.status(500).json({ error: error.message || 'Internal server error' });
     }
 }
-
-module.exports = {
-    evaluateEmployeeBurnout,
-    getBurnoutDashboard,
-};

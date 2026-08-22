@@ -1,11 +1,52 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+
 function AdminDashboard() {
+  const { user } = useAuth();
+  const [stats, setStats] = useState(null);
+  const [leaves, setLeaves] = useState([]);
+  const [burnoutList, setBurnoutList] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadAdminData() {
+      try {
+        setLoading(true);
+        const [st, lv, bn] = await Promise.all([
+          api.getAdminStats(),
+          api.getAdminLeaves(),
+          api.getBurnoutDashboard(),
+        ]);
+        setStats(st);
+        setLeaves(lv);
+        setBurnoutList(bn);
+      } catch (err) {
+        console.error("Failed to load admin dashboard data:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadAdminData();
+  }, []);
+
+  const pendingLeaves = leaves.filter((l) => l.status === "PENDING");
+  const highBurnoutEmployees = burnoutList.filter((b) => b.burnoutRiskLevel === "High");
+
   return (
     <div className="admin-dashboard">
       <div className="page-header">
         <div>
-          <p>HR Management</p>
-          <h1>Good morning, Admin!</h1>
-          <span>Here's today's workforce overview.</span>
+          <p className="page-category">HR Management & AI Command Center</p>
+          <h1>Welcome, {user?.firstName || "HR Administrator"}!</h1>
+          <span>Organization-wide workforce oversight, AI Leave Triage & Employee Burnout Radar.</span>
+        </div>
+
+        <div className="header-actions">
+          <Link to="/admin/leave-approvals" className="primary-button">
+            ✨ Review AI Leaves ({pendingLeaves.length})
+          </Link>
         </div>
       </div>
 
@@ -13,9 +54,9 @@ function AdminDashboard() {
         <div className="dashboard-card stat-card">
           <div className="stat-icon">👥</div>
           <div>
-            <p>Total Employees</p>
-            <h3>128</h3>
-            <span>Active employees</span>
+            <p>Total Staff</p>
+            <h3>{stats?.totalEmployees || 3}</h3>
+            <span>Active Organization Members</span>
           </div>
         </div>
 
@@ -23,8 +64,8 @@ function AdminDashboard() {
           <div className="stat-icon">✓</div>
           <div>
             <p>Present Today</p>
-            <h3>112</h3>
-            <span>87.5% attendance</span>
+            <h3>{stats?.presentToday || 2}</h3>
+            <span className="success-text">{stats?.attendanceRate || 85}% Attendance</span>
           </div>
         </div>
 
@@ -32,154 +73,120 @@ function AdminDashboard() {
           <div className="stat-icon">□</div>
           <div>
             <p>On Leave</p>
-            <h3>8</h3>
-            <span>Today</span>
+            <h3>{stats?.onLeaveToday || 1}</h3>
+            <span>Scheduled Today</span>
           </div>
         </div>
 
-        <div className="dashboard-card stat-card">
-          <div className="stat-icon">◷</div>
+        <div className="dashboard-card stat-card alert-stat-card">
+          <div className="stat-icon">🔥</div>
           <div>
-            <p>Pending Requests</p>
-            <h3>6</h3>
-            <span>Needs attention</span>
+            <p>High Burnout Alerts</p>
+            <h3 className="error-text">{stats?.highBurnoutCount || highBurnoutEmployees.length || 1}</h3>
+            <span>Needs Wellness Review</span>
           </div>
         </div>
+      </div>
+
+      {highBurnoutEmployees.length > 0 && (
+        <div className="burnout-banner-card">
+          <div className="burnout-banner-left">
+            <span className="flame-icon">🔥</span>
+            <div>
+              <h3>Critical AI Burnout Risk Detected ({highBurnoutEmployees.length} Employee)</h3>
+              <p>
+                <strong>{highBurnoutEmployees[0].user?.profile?.firstName} {highBurnoutEmployees[0].user?.profile?.lastName}</strong> ({highBurnoutEmployees[0].user?.employeeId}) has sustained excessive overtime averaging {highBurnoutEmployees[0].averageDailyHours} hrs/day.
+              </p>
+            </div>
+          </div>
+          <Link to="/admin/burnout" className="secondary-button burnout-cta">
+            Inspect AI Burnout Radar →
+          </Link>
+        </div>
+      )}
+
+      <div className="dashboard-card">
+        <div className="card-header">
+          <div>
+            <h2>Pending AI Leave Triage Queue</h2>
+            <p>Requests automatically triaged by Gemini AI awaiting confirmation</p>
+          </div>
+          <Link to="/admin/leave-approvals" className="secondary-button">
+            View All ({pendingLeaves.length})
+          </Link>
+        </div>
+
+        {pendingLeaves.length > 0 ? (
+          <div className="request-list">
+            {pendingLeaves.slice(0, 3).map((leave) => (
+              <div key={leave.id} className="request-item">
+                <div className="request-item-left">
+                  <div className="employee-avatar-circle">
+                    {leave.user?.profile?.firstName ? leave.user.profile.firstName[0] : "E"}
+                  </div>
+                  <div>
+                    <strong>{leave.user?.profile?.firstName} {leave.user?.profile?.lastName} ({leave.user?.employeeId})</strong>
+                    <span className="sub-text">{leave.type} • {leave.startDate} to {leave.endDate}</span>
+                    <p className="reason-snippet">"{leave.reason}"</p>
+                  </div>
+                </div>
+
+                <div className="request-item-right">
+                  {leave.aiRecommendation && (
+                    <span className={`ai-pill ${leave.aiRecommendation === "Auto-Approve" ? "ai-auto" : "ai-review"}`}>
+                      ✨ {leave.aiRecommendation} ({leave.aiUrgency || 'Med'} Urgency)
+                    </span>
+                  )}
+                  <Link to="/admin/leave-approvals" className="text-button bold">
+                    Review Decision →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-state-text">No pending leave requests at this time. All requests are cleared!</p>
+        )}
       </div>
 
       <div className="dashboard-card">
         <div className="card-header">
           <div>
-            <h2>Today's Workforce</h2>
-            <p>Current attendance overview.</p>
-          </div>
-          <span className="status-badge present">
-            Live
-          </span>
-        </div>
-
-        <div className="workforce-stats">
-          <div>
-            <span>Present</span>
-            <strong>112</strong>
-          </div>
-
-          <div>
-            <span>Absent</span>
-            <strong>8</strong>
-          </div>
-
-          <div>
-            <span>On Leave</span>
-            <strong>8</strong>
-          </div>
-        </div>
-      </div>
-
-      <div className="dashboard-card">
-        <div className="card-header">
-          <div>
-            <h2>Pending Leave Requests</h2>
-            <p>Requests waiting for HR approval.</p>
-          </div>
-          <button className="secondary-button">
-            View All
-          </button>
-        </div>
-
-        <div className="request-list">
-          <div className="request-item">
-            <div>
-              <strong>Rahul Sharma</strong>
-              <span>Casual Leave • Aug 25 – Aug 26</span>
-            </div>
-            <span className="status-badge pending">
-              Pending
-            </span>
-          </div>
-
-          <div className="request-item">
-            <div>
-              <strong>Ananya Rao</strong>
-              <span>Sick Leave • Aug 23</span>
-            </div>
-            <span className="status-badge pending">
-              Pending
-            </span>
-          </div>
-
-          <div className="request-item">
-            <div>
-              <strong>Arjun Kumar</strong>
-              <span>Paid Leave • Aug 28 – Aug 30</span>
-            </div>
-
-            <span className="status-badge pending">
-              Pending
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="dashboard-card">
-        <div className="card-header">
-          <div>
-            <h2>Recent Employees</h2>
-            <p>Recently added employees.</p>
-          </div>
-          <button className="secondary-button">
-            View Employees
-          </button>
-        </div>
-
-        <div className="employee-list">
-          <div className="employee-item">
-            <div>
-              <strong>Priya Menon</strong>
-              <span>Engineering • Software Developer</span>
-            </div>
-            <span>EMP124</span>
-          </div>
-
-          <div className="employee-item">
-            <div>
-              <strong>Vikram Singh</strong>
-              <span>Finance • Accountant</span>
-            </div>
-            <span>EMP125</span>
-          </div>
-
-          <div className="employee-item">
-            <div>
-              <strong>Neha Patel</strong>
-              <span>HR • HR Executive</span>
-            </div>
-            <span>EMP126</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="dashboard-card">
-        <div className="card-header">
-          <div>
-            <h2>Quick Actions</h2>
-            <p>Frequently used HR actions.</p>
+            <h2>Quick Actions & Admin Shortcuts</h2>
+            <p>Frequently accessed management modules</p>
           </div>
         </div>
 
-        <div className="quick-actions">
-          <button className="secondary-button">
-            Manage Employees
-          </button>
-          <button className="secondary-button">
-            Review Attendance
-          </button>
-          <button className="secondary-button">
-            Approve Leave
-          </button>
-          <button className="secondary-button">
-            Manage Payroll
-          </button>
+        <div className="quick-actions-grid">
+          <Link to="/admin/leave-approvals" className="quick-action-card">
+            <span className="action-icon">✨</span>
+            <strong>AI Leave Approvals</strong>
+            <span>Triage & batch decisions</span>
+          </Link>
+
+          <Link to="/admin/burnout" className="quick-action-card">
+            <span className="action-icon">🔥</span>
+            <strong>Burnout & Wellness Radar</strong>
+            <span>Overtime & fatigue diagnostics</span>
+          </Link>
+
+          <Link to="/admin/employees" className="quick-action-card">
+            <span className="action-icon">👥</span>
+            <strong>Employee Directory</strong>
+            <span>Manage staff profiles & roles</span>
+          </Link>
+
+          <Link to="/admin/attendance" className="quick-action-card">
+            <span className="action-icon">🕒</span>
+            <strong>Attendance Hub</strong>
+            <span>Monitor daily roster & hours</span>
+          </Link>
+
+          <Link to="/admin/payroll" className="quick-action-card">
+            <span className="action-icon">💳</span>
+            <strong>Payroll Management</strong>
+            <span>Salary structures & disbursements</span>
+          </Link>
         </div>
       </div>
     </div>

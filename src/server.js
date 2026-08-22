@@ -1,38 +1,59 @@
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import authRoutes from './routes/auth.routes.js';
+import employeeRoutes from './routes/employee.routes.js';
+import attendanceRoutes from './routes/attendance.routes.js';
+import leaveRoutes from './routes/leave.routes.js';
+import adminRoutes from './routes/admin.routes.js';
+import { evaluateEmployeeBurnout, getBurnoutDashboard } from './controllers/analyticsController.js';
 
-const {
-    applyLeave,
-    getPendingLeaves,
-    updateLeaveStatus,
-} = require('./controllers/leaveController');
-
-const {
-    evaluateEmployeeBurnout,
-    getBurnoutDashboard,
-} = require('./controllers/analyticsController');
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+app.use(cors({
+    origin: '*',
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json());
 
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/employee', employeeRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/leaves', leaveRoutes);
+app.use('/api/admin', adminRoutes);
+
+// Direct analytics endpoints
+app.use('/api/analytics/burnout-dashboard', getBurnoutDashboard);
+app.use('/api/analytics/burnout/:userId', evaluateEmployeeBurnout);
+
+// Health Check
+app.get('/health', (req, res) => {
+    res.json({
+        status: 'ok',
+        service: 'Dayflow HRMS Backend API',
+        timestamp: new Date().toISOString()
+    });
+});
 
 app.get('/', (req, res) => {
-    res.json({ message: 'HRMS Node.js Backend API is running' });
+    res.json({
+        message: 'Dayflow HRMS Backend API is running with AI Intelligence Engine',
+        docs: '/health'
+    });
 });
 
+// Start Server
+if (process.env.NODE_ENV !== 'test') {
+    app.listen(PORT, () => {
+        console.log(`🚀 Dayflow HRMS Backend running on http://localhost:${PORT}`);
+    });
+}
 
-app.post('/api/leaves/apply', applyLeave);
-app.get('/api/leaves/pending', getPendingLeaves);
-app.patch('/api/leaves/:id/status', updateLeaveStatus);
-
-
-app.post('/api/analytics/burnout/:userId', evaluateEmployeeBurnout);
-app.get('/api/analytics/burnout-dashboard', getBurnoutDashboard);
-
-app.listen(PORT, () => {
-    console.log(`Backend server running on http://localhost:${PORT}`);
-});
+export default app;

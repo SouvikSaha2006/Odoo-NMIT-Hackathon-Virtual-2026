@@ -1,5 +1,6 @@
-const jwt = require('jsonwebtoken');
-const authenticateToken = (req, res, next) => {
+import jwt from 'jsonwebtoken';
+
+export const authenticateToken = (req, res, next) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
     if (!token) return res.status(401).json({ error: 'Access token required' });
@@ -10,11 +11,10 @@ const authenticateToken = (req, res, next) => {
         next();
     });
 };
-const authorizeRole = (role) => (req, res, next) => {
-    if (req.user.role !== role) {
+
+export const authorizeRole = (role) => (req, res, next) => {
+    if (!req.user || req.user.role !== role) {
         return res.status(403).json({ error: 'Forbidden: Insufficient privileges' });
     }
     next();
 };
-
-module.exports = { authenticateToken, authorizeRole };

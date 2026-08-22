@@ -1,11 +1,10 @@
 const BASE_URL = 'http://localhost:5000';
 
 async function testBackend() {
-    console.log('Testing HRMS Backend API...\n');
+    console.log('Testing Dayflow HRMS Backend & AI Endpoints...\n');
 
     try {
-
-        const health = await fetch(`${BASE_URL}/`);
+        const health = await fetch(`${BASE_URL}/health`);
         console.log('✓ Health Check:', await health.json());
 
         const leavesRes = await fetch(`${BASE_URL}/api/leaves/pending`);

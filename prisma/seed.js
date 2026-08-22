@@ -1,12 +1,12 @@
-const { PrismaClient } = require('@prisma/client');
-const bcrypt = require('bcryptjs');
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
-    console.log('🌱 Seeding Dayflow HRMS database...');
+    console.log('🌱 Seeding Dayflow HRMS database with Live Demo Profiles...');
 
-    // Clear existing data
+    // Clear existing data in correct relation order
     await prisma.burnoutAnalysis.deleteMany();
     await prisma.leaveRequest.deleteMany();
     await prisma.attendance.deleteMany();
@@ -27,7 +27,7 @@ async function main() {
                     firstName: 'Shriya',
                     lastName: 'M',
                     phone: '+91 98765 43210',
-                    address: 'Bangalore, Karnataka',
+                    address: 'Bengaluru, Karnataka',
                     jobTitle: 'Frontend Engineer',
                     department: 'Engineering',
                     baseSalary: 65000,
@@ -50,7 +50,7 @@ async function main() {
                     firstName: 'Rohit',
                     lastName: 'Roy',
                     phone: '+91 98765 43211',
-                    address: 'Bangalore, Karnataka',
+                    address: 'Bengaluru, Karnataka',
                     jobTitle: 'Backend Tech Lead',
                     department: 'Engineering',
                     baseSalary: 85000,
@@ -61,7 +61,7 @@ async function main() {
         }
     });
 
-    // Profile 3: Souvik Saha (ADM-001) - HR Admin
+    // Profile 3: Souvik Saha (ADM-001) - Head of HR (Admin)
     const souvik = await prisma.user.create({
         data: {
             employeeId: 'ADM-001',
@@ -73,7 +73,7 @@ async function main() {
                     firstName: 'Souvik',
                     lastName: 'Saha',
                     phone: '+91 98765 43212',
-                    address: 'Bangalore, Karnataka',
+                    address: 'Bengaluru, Karnataka',
                     jobTitle: 'Head of Human Resources',
                     department: 'Human Resources',
                     baseSalary: 95000,
@@ -87,7 +87,7 @@ async function main() {
     console.log('✅ Created users: Shriya M (EMP-101), Rohit Roy (EMP-102), Souvik Saha (ADM-001)');
 
     // Seed Attendance for Shriya (Normal 8-hour days)
-    const datesShriya = ['2026-08-18', '2026-08-19', '2026-08-20', '2026-08-21'];
+    const datesShriya = ['2026-08-18', '2026-08-19', '2026-08-20', '2026-08-21', '2026-08-22'];
     for (const d of datesShriya) {
         await prisma.attendance.create({
             data: {
@@ -109,7 +109,8 @@ async function main() {
         { date: '2026-08-18', hours: 11.0 },
         { date: '2026-08-19', hours: 11.8 },
         { date: '2026-08-20', hours: 12.5 },
-        { date: '2026-08-21', hours: 11.2 }
+        { date: '2026-08-21', hours: 11.2 },
+        { date: '2026-08-22', hours: 10.8 }
     ];
     for (const item of rohitWorkDays) {
         await prisma.attendance.create({
@@ -124,7 +125,19 @@ async function main() {
         });
     }
 
-    console.log('✅ Seeded attendance records');
+    // Seed Attendance for Souvik
+    await prisma.attendance.create({
+        data: {
+            userId: souvik.id,
+            date: '2026-08-22',
+            checkIn: new Date('2026-08-22T09:00:00Z'),
+            checkOut: new Date('2026-08-22T18:00:00Z'),
+            totalHours: 9.0,
+            status: 'PRESENT'
+        }
+    });
+
+    console.log('✅ Seeded attendance records for demo profiles');
 
     // Seed Leave Request for Shriya (Medical Emergency - AI Triaged: Auto-Approve)
     await prisma.leaveRequest.create({
@@ -172,13 +185,13 @@ async function main() {
         data: {
             userId: rohit.id,
             burnoutRiskLevel: 'High',
-            burnoutScore: 0.87,
-            averageDailyHours: 11.5,
-            totalOvertimeHours: 24.5,
+            burnoutScore: 0.88,
+            averageDailyHours: 11.4,
+            totalOvertimeHours: 27.2,
             anomaliesJson: JSON.stringify([
-                { date: '2026-08-20', description: 'Worked 12.5 hours (4.5 hours overtime)' },
-                { date: '2026-08-17', description: 'Worked 12.0 hours (4.0 hours overtime)' },
-                { date: '2026-08-15 to 2026-08-21', description: '7 consecutive long workdays without weekend break' }
+                { date: '2026-08-20', issue_type: 'Excessive Overtime', detail: 'Worked 12.5 hours (4.5 hours overtime)' },
+                { date: '2026-08-17', issue_type: 'Excessive Overtime', detail: 'Worked 12.0 hours (4.0 hours overtime)' },
+                { date: '2026-08-15 to 2026-08-22', issue_type: 'Irregular Hours', detail: '8 consecutive heavy workdays averaging 11.4 hours' }
             ]),
             hrRecommendation: 'CRITICAL BURNOUT RISK: Mandate a 2-day paid rest period, reassign sprint critical path tickets, and schedule a mental wellness 1:1 session immediately.'
         }

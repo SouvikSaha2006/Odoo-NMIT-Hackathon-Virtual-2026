@@ -1,374 +1,269 @@
+import { useState, useEffect } from "react";
+import api from "../../services/api";
+
 function AdminPayroll() {
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedUserId, setSelectedUserId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const [salaryForm, setSalaryForm] = useState({
+    baseSalary: 50000,
+    allowances: 5000,
+    deductions: 2000,
+  });
+
+  const loadPayrollData = async () => {
+    try {
+      setLoading(true);
+      const data = await api.getEmployees();
+      setEmployees(data);
+      if (data.length > 0 && !selectedUserId) {
+        const first = data[0];
+        setSelectedUserId(first.id);
+        setSalaryForm({
+          baseSalary: first.profile?.baseSalary || 50000,
+          allowances: first.profile?.allowances || 5000,
+          deductions: first.profile?.deductions || 2000,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to load payroll data:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPayrollData();
+  }, []);
+
+  const handleSelectEmployee = (userId) => {
+    setSelectedUserId(userId);
+    const emp = employees.find((e) => e.id === userId);
+    if (emp && emp.profile) {
+      setSalaryForm({
+        baseSalary: emp.profile.baseSalary || 50000,
+        allowances: emp.profile.allowances || 5000,
+        deductions: emp.profile.deductions || 2000,
+      });
+    }
+  };
+
+  const handleSaveSalary = async (e) => {
+    e.preventDefault();
+    if (!selectedUserId) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      await api.updateSalary(selectedUserId, salaryForm);
+      setMessage("✅ Salary structure successfully updated in database!");
+      await loadPayrollData();
+    } catch (err) {
+      setMessage(`❌ ${err.message || "Failed to update salary structure"}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const totalPayroll = employees.reduce((sum, e) => {
+    const p = e.profile;
+    const net = (p?.baseSalary || 50000) + (p?.allowances || 5000) - (p?.deductions || 2000);
+    return sum + net;
+  }, 0);
+
+  const selectedEmp = employees.find((e) => e.id === selectedUserId);
+  const calculatedNet = Number(salaryForm.baseSalary) + Number(salaryForm.allowances) - Number(salaryForm.deductions);
+
   return (
     <div className="admin-payroll-page">
-
-      {/* Page Header */}
-
       <div className="page-header">
         <div>
-          <p>HR Management</p>
-          <h1>Payroll Management</h1>
-          <span>
-            Manage employee salary structures and payroll records.
-          </span>
+          <p className="page-category">HR Management / Compensation</p>
+          <h1>Payroll & Compensation Management</h1>
+          <span>Manage organizational salary structures, allowances, deductions, and monthly disbursements.</span>
         </div>
 
-        <button className="secondary-button">
-          Export Payroll
+        <button className="secondary-button" onClick={loadPayrollData} disabled={loading}>
+          ↻ Refresh Records
         </button>
       </div>
 
-
-      {/* Payroll Statistics */}
+      {message && <div className="alert-banner success">{message}</div>}
 
       <div className="stats-grid">
-
         <div className="dashboard-card stat-card">
           <div className="stat-icon">₹</div>
-
           <div>
-            <p>Total Payroll</p>
-            <h3>₹57.6L</h3>
-            <span>Monthly payroll</span>
+            <p>Total Monthly Payroll</p>
+            <h3 className="success-text">₹{totalPayroll.toLocaleString()}</h3>
+            <span>Net Disbursed / Month</span>
           </div>
         </div>
-
 
         <div className="dashboard-card stat-card">
           <div className="stat-icon">👥</div>
-
           <div>
-            <p>Employees</p>
-            <h3>128</h3>
-            <span>On payroll</span>
+            <p>Staff on Payroll</p>
+            <h3>{employees.length}</h3>
+            <span>Active Employees</span>
           </div>
         </div>
-
 
         <div className="dashboard-card stat-card">
           <div className="stat-icon">✓</div>
-
           <div>
-            <p>Processed</p>
-            <h3>122</h3>
-            <span>This month</span>
+            <p>Status</p>
+            <h3>Ready</h3>
+            <span className="success-text">All Structures Configured</span>
           </div>
         </div>
-
 
         <div className="dashboard-card stat-card">
-          <div className="stat-icon">◷</div>
-
+          <div className="stat-icon">💳</div>
           <div>
-            <p>Pending</p>
-            <h3>6</h3>
-            <span>Needs processing</span>
+            <p>Next Pay Day</p>
+            <h3>Aug 31</h3>
+            <span>Scheduled Auto-Credit</span>
           </div>
         </div>
-
       </div>
 
-
-      {/* Payroll Records */}
-
+      {/* Salary Structure Editor Card */}
       <div className="dashboard-card">
-
         <div className="card-header">
-
           <div>
-            <h2>Employee Payroll</h2>
-            <p>
-              View and manage employee salary information.
-            </p>
+            <h2>Edit Staff Salary Structure</h2>
+            <p>Adjust base pay, allowances, and statutory deductions for any employee</p>
           </div>
-
         </div>
 
-
-        {/* Filters */}
-
-        <div className="employee-filters">
-
-          <input
-            type="text"
-            placeholder="Search employee..."
-          />
-
-          <select>
-            <option value="">All Departments</option>
-            <option value="engineering">Engineering</option>
-            <option value="finance">Finance</option>
-            <option value="hr">HR</option>
-            <option value="marketing">Marketing</option>
-          </select>
-
-          <select>
-            <option value="">All Statuses</option>
-            <option value="processed">Processed</option>
-            <option value="pending">Pending</option>
-          </select>
-
-        </div>
-
-
-        {/* Payroll Table */}
-
-        <div className="payroll-table">
-
-          <div className="payroll-table-header">
-            <span>Employee</span>
-            <span>Department</span>
-            <span>Basic Salary</span>
-            <span>Allowances</span>
-            <span>Gross Salary</span>
-            <span>Status</span>
-            <span>Action</span>
-          </div>
-
-
-          <div className="payroll-table-row">
-
-            <div className="employee-name">
-              <div className="employee-avatar">
-                RS
-              </div>
-
-              <div>
-                <strong>Rahul Sharma</strong>
-                <span>EMP001</span>
-              </div>
+        <form onSubmit={handleSaveSalary} className="salary-editor-form">
+          <div className="form-row">
+            <div className="form-group">
+              <label>Select Staff Member</label>
+              <select value={selectedUserId} onChange={(e) => handleSelectEmployee(e.target.value)}>
+                {employees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.profile?.firstName} {emp.profile?.lastName} ({emp.employeeId}) — {emp.profile?.jobTitle}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <span>Engineering</span>
-
-            <span>₹35,000</span>
-
-            <span>₹10,000</span>
-
-            <span>₹45,000</span>
-
-            <span className="status-badge approved">
-              Processed
-            </span>
-
-            <button className="text-button">
-              Edit
-            </button>
-
+            <div className="form-group">
+              <label>Basic Salary (₹)</label>
+              <input
+                type="number"
+                value={salaryForm.baseSalary}
+                onChange={(e) => setSalaryForm({ ...salaryForm, baseSalary: Number(e.target.value) })}
+                required
+              />
+            </div>
           </div>
 
-
-          <div className="payroll-table-row">
-
-            <div className="employee-name">
-              <div className="employee-avatar">
-                AR
-              </div>
-
-              <div>
-                <strong>Ananya Rao</strong>
-                <span>EMP002</span>
-              </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Monthly Allowances (₹)</label>
+              <input
+                type="number"
+                value={salaryForm.allowances}
+                onChange={(e) => setSalaryForm({ ...salaryForm, allowances: Number(e.target.value) })}
+                required
+              />
             </div>
 
-            <span>Finance</span>
-
-            <span>₹40,000</span>
-
-            <span>₹12,000</span>
-
-            <span>₹52,000</span>
-
-            <span className="status-badge approved">
-              Processed
-            </span>
-
-            <button className="text-button">
-              Edit
-            </button>
-
-          </div>
-
-
-          <div className="payroll-table-row">
-
-            <div className="employee-name">
-              <div className="employee-avatar">
-                AK
-              </div>
-
-              <div>
-                <strong>Arjun Kumar</strong>
-                <span>EMP003</span>
-              </div>
+            <div className="form-group">
+              <label>Deductions (₹)</label>
+              <input
+                type="number"
+                value={salaryForm.deductions}
+                onChange={(e) => setSalaryForm({ ...salaryForm, deductions: Number(e.target.value) })}
+                required
+              />
             </div>
 
-            <span>Marketing</span>
-
-            <span>₹30,000</span>
-
-            <span>₹8,000</span>
-
-            <span>₹38,000</span>
-
-            <span className="status-badge pending">
-              Pending
-            </span>
-
-            <button className="text-button">
-              Edit
-            </button>
-
-          </div>
-
-
-          <div className="payroll-table-row">
-
-            <div className="employee-name">
-              <div className="employee-avatar">
-                NP
-              </div>
-
-              <div>
-                <strong>Neha Patel</strong>
-                <span>EMP004</span>
-              </div>
+            <div className="form-group">
+              <label>Calculated Net Monthly Pay</label>
+              <input
+                type="text"
+                value={`₹ ${calculatedNet.toLocaleString()} / mo`}
+                readOnly
+                className="bold-input success-text"
+              />
             </div>
-
-            <span>HR</span>
-
-            <span>₹32,000</span>
-
-            <span>₹9,000</span>
-
-            <span>₹41,000</span>
-
-            <span className="status-badge approved">
-              Processed
-            </span>
-
-            <button className="text-button">
-              Edit
-            </button>
-
           </div>
 
-        </div>
-
+          <div className="form-actions-inline">
+            <button type="submit" className="primary-button" disabled={saving}>
+              {saving ? "Updating Salary..." : `Save Salary for ${selectedEmp?.profile?.firstName || 'Employee'}`}
+            </button>
+          </div>
+        </form>
       </div>
 
-
-      {/* Salary Structure Editor */}
-
+      {/* Organization Payroll Roster */}
       <div className="dashboard-card">
-
         <div className="card-header">
-
           <div>
-            <h2>Salary Structure</h2>
-            <p>
-              Edit salary components for an employee.
-            </p>
+            <h2>Organization Salary Breakdown</h2>
+            <p>Active compensation overview for all staff</p>
           </div>
-
         </div>
 
+        {loading ? (
+          <p className="loading-text">Loading payroll roster...</p>
+        ) : employees.length > 0 ? (
+          <div className="payroll-table">
+            <div className="payroll-table-header">
+              <span>Employee</span>
+              <span>Department</span>
+              <span>Base Salary</span>
+              <span>Allowances</span>
+              <span>Deductions</span>
+              <span>Net Monthly Pay</span>
+              <span>Action</span>
+            </div>
 
-        <div className="profile-grid">
+            {employees.map((emp) => {
+              const base = emp.profile?.baseSalary || 50000;
+              const allow = emp.profile?.allowances || 5000;
+              const ded = emp.profile?.deductions || 2000;
+              const net = base + allow - ded;
 
-          <div className="form-group">
-            <label>Employee</label>
+              return (
+                <div key={emp.id} className="payroll-table-row">
+                  <div className="employee-name">
+                    <div className="employee-avatar">
+                      {emp.profile?.firstName ? emp.profile.firstName[0] : "E"}
+                    </div>
+                    <div>
+                      <strong>{emp.profile?.firstName} {emp.profile?.lastName}</strong>
+                      <span className="sub-text">{emp.employeeId}</span>
+                    </div>
+                  </div>
 
-            <select defaultValue="emp001">
-              <option value="emp001">
-                Rahul Sharma — EMP001
-              </option>
+                  <span>{emp.profile?.department || "General"}</span>
+                  <span>₹{base.toLocaleString()}</span>
+                  <span>₹{allow.toLocaleString()}</span>
+                  <span className="error-text">-₹{ded.toLocaleString()}</span>
+                  <strong className="success-text">₹{net.toLocaleString()}</strong>
 
-              <option value="emp002">
-                Ananya Rao — EMP002
-              </option>
-
-              <option value="emp003">
-                Arjun Kumar — EMP003
-              </option>
-            </select>
+                  <button
+                    className="text-button bold"
+                    onClick={() => handleSelectEmployee(emp.id)}
+                  >
+                    Edit Pay ✎
+                  </button>
+                </div>
+              );
+            })}
           </div>
-
-
-          <div className="form-group">
-            <label>Basic Salary</label>
-
-            <input
-              type="number"
-              defaultValue="35000"
-            />
-          </div>
-
-
-          <div className="form-group">
-            <label>House Rent Allowance</label>
-
-            <input
-              type="number"
-              defaultValue="5000"
-            />
-          </div>
-
-
-          <div className="form-group">
-            <label>Travel Allowance</label>
-
-            <input
-              type="number"
-              defaultValue="2500"
-            />
-          </div>
-
-
-          <div className="form-group">
-            <label>Other Allowances</label>
-
-            <input
-              type="number"
-              defaultValue="2500"
-            />
-          </div>
-
-
-          <div className="form-group">
-            <label>Gross Salary</label>
-
-            <input
-              type="number"
-              value="45000"
-              readOnly
-            />
-          </div>
-
-        </div>
-
-
-        <button className="primary-button">
-          Save Salary Structure
-        </button>
-
+        ) : (
+          <p className="empty-state-text">No employee payroll records found.</p>
+        )}
       </div>
-
-
-      {/* Payroll Information */}
-
-      <div className="dashboard-card">
-
-        <h2>Payroll Information</h2>
-
-        <p>
-          Salary changes made by HR/Admin will be reflected
-          in the employee's payroll information after the
-          backend update is completed.
-        </p>
-
-      </div>
-
     </div>
   );
 }
