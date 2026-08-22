@@ -1,10 +1,10 @@
+import AppShell from "./components/layout/AppShell";
+import "./App.css";
 function App() {
   return (
-    <div className="app">
-      <h1>Dayflow</h1>
-      <p>Every workday, perfectly aligned.</p>
-    </div>
-  )
+    <AppShell>
+      <h1>Good morning Guys</h1>
+    </AppShell>
+  );
 }
-
-export default App
+export default App;
