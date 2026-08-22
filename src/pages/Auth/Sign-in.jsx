@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 function SignIn() {
   return (
     <div className="auth-page">
@@ -34,19 +35,16 @@ function SignIn() {
             </button>
           </div>
 
-          <button
-            type="button"
-            className="auth-button"
-          >
+          <button type="button" className="auth-button">
             Sign In
           </button>
         </form>
 
         <div className="auth-footer">
           <span>Don't have an account?</span>
-          <button type="button">
-            Create account
-          </button>
+          <Link to="/signup" className="auth-link">
+          Create account
+          </Link>
         </div>
       </div>
     </div>
