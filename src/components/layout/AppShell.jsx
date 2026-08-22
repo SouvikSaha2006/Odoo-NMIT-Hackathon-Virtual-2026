@@ -4,12 +4,10 @@ function AppShell({ children }) {
   return (
     <div className="app-shell">
       <Sidebar />
-      <div className="main-area">
+      <main className="main-content">
         <Topbar />
-        <main className="page-content">
-          {children}
-        </main>
-      </div>
+        <div className="page-content">{children}</div>
+      </main>
     </div>
   );
 }
