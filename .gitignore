@@ -1,6 +1,15 @@
+# Database
+*.db
+*.db-journal
+dev.db
+prisma/dev.db
+
+# Environment variables
 .env
+.env.local
+
+# Node & Python
+node_modules/
 __pycache__/
 *.pyc
 .pytest_cache/
-node_modules/
-.next/
