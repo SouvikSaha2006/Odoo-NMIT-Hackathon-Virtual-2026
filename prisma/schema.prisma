@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  employeeId    String         @unique
+  email         String         @unique
+  passwordHash  String
+  role          String         @default("EMPLOYEE") // "EMPLOYEE" or "HR_ADMIN"
+  createdAt     DateTime       @default(now())
+  profile       Profile?
+  attendances   Attendance[]
+  leaveRequests LeaveRequest[]
+}
+
+model Profile {
+  id             String    @id @default(uuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName      String
+  lastName       String
+  phone          String?
+  address        String?
+  profilePicture String?
+  jobTitle       String
+  department     String
+  baseSalary     Float     @default(50000)
+  allowances     Float     @default(5000)
+  deductions     Float     @default(2000)
+  joinedDate     DateTime  @default(now())
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date       String    // Stored as YYYY-MM-DD
+  checkIn    DateTime?
+  checkOut   DateTime?
+  totalHours Float     @default(0.0)
+  status     String    @default("ABSENT") // "PRESENT", "ABSENT", "HALF_DAY", "LEAVE"
+
+  @@unique([userId, date])
+}
+
+model LeaveRequest {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String   // "PAID", "SICK", "UNPAID"
+  startDate    String   // YYYY-MM-DD
+  endDate      String   // YYYY-MM-DD
+  reason       String
+  status       String   @default("PENDING") // "PENDING", "APPROVED", "REJECTED"
+  adminRemarks String?
+  createdAt    DateTime @default(now())
+}
