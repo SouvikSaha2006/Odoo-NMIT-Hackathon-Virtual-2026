@@ -4,48 +4,54 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
-    console.log('🌱 Seeding database with custom demo accounts...');
-    await prisma.attendance.deleteMany();
+    console.log('🌱 Seeding Dayflow HRMS database...');
+
+    // Clear existing data
+    await prisma.burnoutAnalysis.deleteMany();
     await prisma.leaveRequest.deleteMany();
+    await prisma.attendance.deleteMany();
     await prisma.profile.deleteMany();
     await prisma.user.deleteMany();
 
-    const salt = await bcrypt.genSalt(10);
-    const defaultPasswordHash = await bcrypt.hash('password123', salt);
-    const admin = await prisma.user.create({
+    const hashedPassword = await bcrypt.hash('password123', 10);
+
+    // Profile 1: Shriya M (EMP-101) - Frontend Engineer
+    const shriya = await prisma.user.create({
         data: {
-            employeeId: 'ADM-001',
-            email: 'souvik@dayflow.com',
-            passwordHash: defaultPasswordHash,
-            role: 'HR_ADMIN',
+            employeeId: 'EMP-101',
+            email: 'shriya@dayflow.com',
+            passwordHash: hashedPassword,
+            role: 'EMPLOYEE',
             profile: {
                 create: {
-                    firstName: 'Souvik',
-                    lastName: 'Saha',
-                    phone: '+91 9876543210',
-                    address: 'Building 4, Cyber City, Bengaluru',
-                    jobTitle: 'HR Director & Tech Lead',
-                    department: 'Management',
-                    baseSalary: 120000,
-                    allowances: 15000,
-                    deductions: 5000
+                    firstName: 'Shriya',
+                    lastName: 'M',
+                    phone: '+91 98765 43210',
+                    address: 'Bangalore, Karnataka',
+                    jobTitle: 'Frontend Engineer',
+                    department: 'Engineering',
+                    baseSalary: 65000,
+                    allowances: 7500,
+                    deductions: 3000
                 }
             }
         }
     });
-    const emp1 = await prisma.user.create({
+
+    // Profile 2: Rohit Roy (EMP-102) - Backend Tech Lead
+    const rohit = await prisma.user.create({
         data: {
-            employeeId: 'EMP-101',
+            employeeId: 'EMP-102',
             email: 'rohit@dayflow.com',
-            passwordHash: defaultPasswordHash,
+            passwordHash: hashedPassword,
             role: 'EMPLOYEE',
             profile: {
                 create: {
                     firstName: 'Rohit',
                     lastName: 'Roy',
-                    phone: '+91 9123456780',
-                    address: 'Flat 302, Green Glen Layout, Bengaluru',
-                    jobTitle: 'Senior Fullstack Engineer',
+                    phone: '+91 98765 43211',
+                    address: 'Bangalore, Karnataka',
+                    jobTitle: 'Backend Tech Lead',
                     department: 'Engineering',
                     baseSalary: 85000,
                     allowances: 10000,
@@ -54,56 +60,136 @@ async function main() {
             }
         }
     });
-    const emp2 = await prisma.user.create({
+
+    // Profile 3: Souvik Saha (ADM-001) - HR Admin
+    const souvik = await prisma.user.create({
         data: {
-            employeeId: 'EMP-102',
-            email: 'shriya@dayflow.com',
-            passwordHash: defaultPasswordHash,
-            role: 'EMPLOYEE',
+            employeeId: 'ADM-001',
+            email: 'souvik@dayflow.com',
+            passwordHash: hashedPassword,
+            role: 'HR_ADMIN',
             profile: {
                 create: {
-                    firstName: 'Shriya',
-                    lastName: 'M',
-                    phone: '+91 9988776655',
-                    address: '42 Orchid Residency, Whitefield, Bengaluru',
-                    jobTitle: 'Product Designer',
-                    department: 'Product & Design',
-                    baseSalary: 75000,
-                    allowances: 8000,
-                    deductions: 3000
+                    firstName: 'Souvik',
+                    lastName: 'Saha',
+                    phone: '+91 98765 43212',
+                    address: 'Bangalore, Karnataka',
+                    jobTitle: 'Head of Human Resources',
+                    department: 'Human Resources',
+                    baseSalary: 95000,
+                    allowances: 12000,
+                    deductions: 5000
                 }
             }
         }
     });
-    const today = new Date().toISOString().split('T')[0];
-    await prisma.attendance.create({
-        data: {
-            userId: emp1.id,
-            date: today,
-            checkIn: new Date(new Date().setHours(9, 30, 0, 0)),
-            status: 'PRESENT'
-        }
-    });
+
+    console.log('✅ Created users: Shriya M (EMP-101), Rohit Roy (EMP-102), Souvik Saha (ADM-001)');
+
+    // Seed Attendance for Shriya (Normal 8-hour days)
+    const datesShriya = ['2026-08-18', '2026-08-19', '2026-08-20', '2026-08-21'];
+    for (const d of datesShriya) {
+        await prisma.attendance.create({
+            data: {
+                userId: shriya.id,
+                date: d,
+                checkIn: new Date(`${d}T09:00:00Z`),
+                checkOut: new Date(`${d}T17:30:00Z`),
+                totalHours: 8.5,
+                status: 'PRESENT'
+            }
+        });
+    }
+
+    // Seed Attendance for Rohit (Sustained Overtime: 11-12.5 hour days)
+    const rohitWorkDays = [
+        { date: '2026-08-15', hours: 11.5 },
+        { date: '2026-08-16', hours: 10.5 },
+        { date: '2026-08-17', hours: 12.0 },
+        { date: '2026-08-18', hours: 11.0 },
+        { date: '2026-08-19', hours: 11.8 },
+        { date: '2026-08-20', hours: 12.5 },
+        { date: '2026-08-21', hours: 11.2 }
+    ];
+    for (const item of rohitWorkDays) {
+        await prisma.attendance.create({
+            data: {
+                userId: rohit.id,
+                date: item.date,
+                checkIn: new Date(`${item.date}T08:30:00Z`),
+                checkOut: new Date(`${item.date}T20:30:00Z`),
+                totalHours: item.hours,
+                status: 'PRESENT'
+            }
+        });
+    }
+
+    console.log('✅ Seeded attendance records');
+
+    // Seed Leave Request for Shriya (Medical Emergency - AI Triaged: Auto-Approve)
     await prisma.leaveRequest.create({
         data: {
-            userId: emp2.id,
-            type: 'PAID',
+            userId: shriya.id,
+            type: 'SICK',
             startDate: '2026-08-25',
-            endDate: '2026-08-27',
-            reason: 'Attending Design & Tech Summit',
-            status: 'PENDING'
+            endDate: '2026-08-26',
+            reason: 'High fever and severe throat infection. Doctor advised 2 days bed rest.',
+            status: 'APPROVED',
+            adminRemarks: 'Auto-Approved by Gemini AI Triage: Genuine medical emergency with low risk.',
+            aiSummary: 'Shriya requested 2 days sick leave due to high fever and doctor-advised bed rest.',
+            aiCategory: 'Medical',
+            aiUrgency: 'High',
+            aiRecommendation: 'Auto-Approve',
+            aiConfidenceScore: 0.96,
+            aiRiskFactors: JSON.stringify(['No conflicting team deliverables', 'Low annual sick leave balance usage']),
+            aiSuggestedComment: 'Medical leave request validated. Auto-approved for 2 days.'
         }
     });
 
-    console.log('✅ Seeding complete!');
-    console.log('---------------------------------------------------------');
-    console.log('Admin (Souvik):  souvik@dayflow.com / password123');
-    console.log('Emp 1 (Rohit):   rohit@dayflow.com  / password123');
-    console.log('Emp 2 (Shriya):  shriya@dayflow.com / password123');
-    console.log('---------------------------------------------------------');
+    // Seed Leave Request for Rohit (Casual Leave - AI Triaged: Review-Manually)
+    await prisma.leaveRequest.create({
+        data: {
+            userId: rohit.id,
+            type: 'PAID',
+            startDate: '2026-08-28',
+            endDate: '2026-08-30',
+            reason: 'Attending family function out of station.',
+            status: 'PENDING',
+            aiSummary: 'Rohit requested 3 days paid leave for a family event.',
+            aiCategory: 'Casual/Vacation',
+            aiUrgency: 'Medium',
+            aiRecommendation: 'Review-Manually',
+            aiConfidenceScore: 0.89,
+            aiRiskFactors: JSON.stringify(['High critical backend task workload scheduled during sprint']),
+            aiSuggestedComment: 'Verify backend deployment schedule before approving 3-day absence.'
+        }
+    });
+
+    console.log('✅ Seeded AI-triaged leave requests');
+
+    // Seed Burnout Analysis for Rohit Roy (High Risk Score > 0.80)
+    await prisma.burnoutAnalysis.create({
+        data: {
+            userId: rohit.id,
+            burnoutRiskLevel: 'High',
+            burnoutScore: 0.87,
+            averageDailyHours: 11.5,
+            totalOvertimeHours: 24.5,
+            anomaliesJson: JSON.stringify([
+                { date: '2026-08-20', description: 'Worked 12.5 hours (4.5 hours overtime)' },
+                { date: '2026-08-17', description: 'Worked 12.0 hours (4.0 hours overtime)' },
+                { date: '2026-08-15 to 2026-08-21', description: '7 consecutive long workdays without weekend break' }
+            ]),
+            hrRecommendation: 'CRITICAL BURNOUT RISK: Mandate a 2-day paid rest period, reassign sprint critical path tickets, and schedule a mental wellness 1:1 session immediately.'
+        }
+    });
+
+    console.log('✅ Seeded Burnout Analysis for Rohit Roy');
+    console.log('🚀 Dayflow HRMS Database Seeding Complete!');
 }
+
 main()
-    .catch((e) => {
+    .catch(e => {
         console.error(e);
         process.exit(1);
     })
