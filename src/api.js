@@ -1,46 +1,40 @@
-const API_BASE = "http://localhost:5000/api";
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
 
-export async function apiRequest(endpoint, options = {}) {
-  const token = localStorage.getItem("dayflow_token");
+const authRoutes = require("./routes/auth.routes");
+const employeeRoutes = require("./routes/employee.routes");
+const attendanceRoutes = require("./routes/attendance.routes");
+const leaveRoutes = require("./routes/leave.routes");
+const adminRoutes = require("./routes/admin.routes");
 
-  const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-  };
+const app = express();
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  })
+);
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
+app.use(express.json());
+
+app.use("/api/auth", authRoutes);
+app.use("/api/employee", employeeRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/leaves", leaveRoutes);
+app.use("/api/admin", adminRoutes);
+
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    message: "Dayflow backend running",
   });
+});
 
-  let data = {};
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
+const PORT = process.env.PORT || 5000;
 
-  if (!response.ok) {
-    throw new Error(data.error || data.message || "Something went wrong");
-  }
-
-  return data;
-}
-
-export function getUser() {
-  try {
-    return JSON.parse(localStorage.getItem("dayflow_user") || "null");
-  } catch {
-    return null;
-  }
-}
-
-export function logout() {
-  localStorage.removeItem("dayflow_token");
-  localStorage.removeItem("dayflow_user");
-  window.location.href = "/signin";
-}
+app.listen(PORT, () => {
+  console.log(
+    `Dayflow Backend running on http://localhost:${PORT}`
+  );
+});
