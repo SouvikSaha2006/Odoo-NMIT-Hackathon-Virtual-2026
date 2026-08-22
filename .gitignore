@@ -5,3 +5,8 @@ dev.db-journal
 *.log
 dist/
 build/
+
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
