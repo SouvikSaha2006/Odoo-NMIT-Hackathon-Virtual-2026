@@ -1,15 +1,30 @@
-from ai_service.ai_client import analyze_attendance_burnout
+import pytest
+from ai_service.ai_client import triage_leave_request, analyze_attendance_burnout
 
-def test_burnout_risk_detection():
-    sample_logs = [
-        {"date": "2026-08-17", "check_in": "09:00", "check_out": "21:30", "hours_worked": 12.5},
-        {"date": "2026-08-18", "check_in": "08:45", "check_out": "20:00", "hours_worked": 11.25},
-        {"date": "2026-08-19", "check_in": "09:15", "check_out": "22:00", "hours_worked": 12.75},
-        {"date": "2026-08-20", "check_in": "09:00", "check_out": "20:30", "hours_worked": 11.5},
-        {"date": "2026-08-21", "check_in": "09:00", "check_out": "18:00", "hours_worked": 9.0},
-    ]
-    result = analyze_attendance_burnout("EMP-101", sample_logs)
+def test_leave_triage_shriya():
+    sample_request = {
+        "employee_id": "EMP-101",
+        "employee_name": "Shriya M",
+        "leave_type": "SICK",
+        "start_date": "2026-08-25",
+        "end_date": "2026-08-26",
+        "remarks": "High fever and severe throat infection. Doctor advised 2 days bed rest."
+    }
+    result = triage_leave_request(sample_request)
     assert result is not None
-    assert result.burnout_risk_level in ["High", "Medium"]
-    print("\n--- Burnout Analysis Result ---")
-    print(result.model_dump_json(indent=2))
+    assert result.category in ["Medical", "Sick", "Health"]
+    assert result.urgency in ["High", "Medium"]
+    assert result.confidence_score >= 0.80
+
+def test_burnout_analysis_rohit():
+    sample_attendance = [
+        {"date": "2026-08-17", "hours_worked": 12.5},
+        {"date": "2026-08-18", "hours_worked": 11.5},
+        {"date": "2026-08-19", "hours_worked": 13.0},
+        {"date": "2026-08-20", "hours_worked": 12.0},
+        {"date": "2026-08-21", "hours_worked": 10.5},
+    ]
+    result = analyze_attendance_burnout("EMP-102", sample_attendance)
+    assert result is not None
+    assert result.burnout_risk_level in ["High", "Critical"]
+    assert result.average_daily_hours > 9.0

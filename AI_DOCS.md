@@ -1,21 +1,31 @@
-#   HRMS - AI Decision & Triage Engine
+# HRMS AI Microservice Documentation
 
-## 1. Feature Purpose
-Provides real-time decision support and automated risk evaluation for Admin/HR officers reviewing employee leave applications.
+## Live Demo Test Profiles
 
-## 2. Architecture & Tech Stack
-- **Engine:** Google Gemini (`gemini-2.5-flash`)
-- **Schema Validation:** Pydantic (`BaseModel`)
-- **Technique:** Few-Shot In-Context Prompt Engineering with deterministic output (`temperature: 0.1`)
+1. **Shriya M (`EMP-101`)**
+   - **Role**: Frontend Engineer
+   - **Scenario**: Medical Emergency Leave Request
+   - **Expected AI Output**: High urgency, Auto-Approve, Low risk.
 
-## 3. Schema Contract
+2. **Rohit Roy (`EMP-102`)**
+   - **Role**: Backend Tech Lead
+   - **Scenario**: Sustained Overtime & Burnout Detection
+   - **Expected AI Output**: High Burnout Risk score (>0.80), overtime anomaly warnings, wellness intervention recommendation.
 
-### Input Payload
+3. **Souvik Saha (`ADM-001`)**
+   - **Role**: Head of Human Resources
+   - **Scenario**: HR Admin portal reviewer.
+
+---
+
+### Sample Triage API Request
 ```json
+POST /api/ai/triage
 {
-  "employee_id": "EMP-041",
-  "leave_type": "Sick | Paid | Unpaid",
-  "start_date": "YYYY-MM-DD",
-  "end_date": "YYYY-MM-DD",
-  "remarks": "String description"
+  "employee_id": "EMP-101",
+  "employee_name": "Shriya M",
+  "leave_type": "SICK",
+  "start_date": "2026-08-25",
+  "end_date": "2026-08-26",
+  "remarks": "High fever and severe throat infection. Doctor advised 2 days bed rest."
 }
