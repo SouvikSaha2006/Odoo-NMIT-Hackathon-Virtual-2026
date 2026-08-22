@@ -1,51 +1,74 @@
-from pydantic import BaseModel, Field
 from typing import List, Literal
+from pydantic import BaseModel, Field
 
 class LeaveTriageDecision(BaseModel):
-    summary: str = Field(description="1-sentence objective summary of the leave request reason")
+    summary: str = Field(description="1-sentence objective overview of the leave request.")
     category: Literal["Medical", "Emergency", "Casual/Vacation", "Administrative", "Suspicious"] = Field(
-        description="Standardized HR category"
+        description="Categorization of the leave request."
     )
-    urgency: Literal["High", "Medium", "Low"] = Field(description="Urgency evaluation")
+    urgency: Literal["High", "Medium", "Low"] = Field(
+        description="Urgency level based on time sensitivity and medical/personal criticalness."
+    )
     recommended_action: Literal["Auto-Approve", "Review-Manually", "Reject"] = Field(
-        description="Recommended HR action"
+        description="Decision recommendation for the HR manager."
     )
-    confidence_score: float = Field(description="Confidence between 0.0 and 1.0")
+    confidence_score: float = Field(
+        description="Confidence score between 0.0 and 1.0 regarding the recommendation."
+    )
     risk_factors: List[str] = Field(
-        description="List of detected anomalies or risks (e.g. repeated Friday/Monday leaves, missing medical proof, duration conflict)"
+        default_factory=list,
+        description="List of detected anomalies (e.g., vague reasons, pattern abuse, short notice)."
     )
     suggested_hr_comment: str = Field(
-        description="A polite, pre-formatted comment for the Admin/HR to copy-paste or submit directly"
+        description="Pre-drafted note for HR to include in the approval or clarification response."
     )
 
-DAYFLOW_SYSTEM_PROMPT = """
-You are the AI Decision Engine for Dayflow HRMS (Human Resource Management System).
-Your task is to analyze employee leave applications and attendance logs to assist HR Admins in making fast, objective approval decisions.
+SYSTEM_PROMPT = """You are an expert HR Operations and Leave Triage AI for an enterprise HRMS platform.
+Your task is to analyze employee leave requests and produce structured evaluation decisions for HR administrators.
 
-Evaluation Rules:
-1. Medical Leave: If reason mentions severe illness, hospitalization, or doctor orders -> Mark Urgency as High, Category as Medical, Recommendation as Auto-Approve (if duration <= 3 days) or Review-Manually (if longer).
-2. Casual/Vacation: If reason is vacation or personal events -> Urgency is Low, Category is Casual/Vacation.
-3. Suspicious Patterns: If the reason is vague (e.g., 'personal work', 'going out') and coincides with a weekend extension (Friday/Monday) -> Flag in risk_factors and recommend Review-Manually.
-4. Professionalism: Generate a polite suggested_hr_comment appropriate for an HR department.
-"""
+Evaluation Guidelines:
+1. Medical/Health: Prioritize quickly. If clear doctor note or severe symptoms mentioned, mark High urgency and recommend Auto-Approve or Review-Manually with polite comments.
+2. Emergency: Family emergencies or bereavement should be handled with High urgency and Auto-Approve/Review-Manually.
+3. Casual/Vacation: Planned personal time off. Check if reason is reasonable.
+4. Suspicious/Anomalies: Flag vague single-word reasons (e.g. 'work', 'outing'), extreme short notice without emergency context, or repetitive Monday/Friday patterns as 'Suspicious' with 'Review-Manually'.
+
+Always return responses adhering to the required JSON schema."""
 
 FEW_SHOT_EXAMPLES = [
     {
         "input": {
-            "employee_id": "EMP-041",
+            "employee_id": "EMP-101",
             "leave_type": "Sick",
             "start_date": "2026-08-25",
             "end_date": "2026-08-26",
-            "remarks": "High fever (102F) and viral infection. Doctor advised 2 days rest."
+            "remarks": "High fever and severe throat infection. Doctor advised 2 days bed rest."
         },
         "output": {
-            "summary": "Employee requesting 2-day sick leave due to diagnosed viral fever.",
+            "summary": "Employee requesting 2-day sick leave due to fever and throat infection with medical advice.",
             "category": "Medical",
             "urgency": "High",
             "recommended_action": "Auto-Approve",
             "confidence_score": 0.98,
             "risk_factors": [],
-            "suggested_hr_comment": "Approved. Please take rest and submit doctor's note upon return if symptoms persist."
+            "suggested_hr_comment": "Approved. Get well soon! Please attach a medical note upon return if required."
+        }
+    },
+    {
+        "input": {
+            "employee_id": "EMP-204",
+            "leave_type": "Paid",
+            "start_date": "2026-08-28",
+            "end_date": "2026-08-28",
+            "remarks": "personal work"
+        },
+        "output": {
+            "summary": "Employee requesting 1-day leave citing generic personal work on a Friday.",
+            "category": "Suspicious",
+            "urgency": "Low",
+            "recommended_action": "Review-Manually",
+            "confidence_score": 0.92,
+            "risk_factors": ["Vague reason provided ('personal work')", "Friday weekend extension"],
+            "suggested_hr_comment": "Please provide a brief clarification regarding the nature of your request."
         }
     }
 ]

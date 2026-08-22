@@ -1,4 +1,4 @@
-# Dayflow HRMS - AI Decision & Triage Engine
+#   HRMS - AI Decision & Triage Engine
 
 ## 1. Feature Purpose
 Provides real-time decision support and automated risk evaluation for Admin/HR officers reviewing employee leave applications.
