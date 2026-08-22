@@ -2,10 +2,7 @@ function EmployeeDetail() {
   return (
     <div className="employee-detail-page">
 
-      {/* Header */}
-
       <div className="page-header">
-
         <div>
           <p>HR Management / Employees</p>
           <h1>Employee Details</h1>
@@ -16,40 +13,27 @@ function EmployeeDetail() {
           <button className="secondary-button">
             Cancel
           </button>
-
           <button className="primary-button">
             Save Changes
           </button>
         </div>
-
       </div>
 
-
-      {/* Employee Summary */}
-
       <div className="dashboard-card employee-summary">
-
         <div className="employee-profile-avatar">
           RS
         </div>
-
         <div>
           <h2>Rahul Sharma</h2>
           <p>EMP001 • Software Developer</p>
           <span>Engineering Department</span>
         </div>
-
         <span className="status-badge present">
           Active
         </span>
-
       </div>
 
-
-      {/* Personal Information */}
-
       <div className="dashboard-card">
-
         <div className="card-header">
           <div>
             <h2>Personal Information</h2>
@@ -57,19 +41,15 @@ function EmployeeDetail() {
           </div>
         </div>
 
-
         <div className="profile-grid">
-
           <div className="form-group">
             <label>Employee ID</label>
-
             <input
               type="text"
               value="EMP001"
               readOnly
             />
           </div>
-
 
           <div className="form-group">
             <label>Full Name</label>
@@ -80,20 +60,16 @@ function EmployeeDetail() {
             />
           </div>
 
-
           <div className="form-group">
             <label>Email</label>
-
             <input
               type="email"
               defaultValue="rahul@example.com"
             />
           </div>
 
-
           <div className="form-group">
             <label>Phone</label>
-
             <input
               type="tel"
               defaultValue="+91 98765 43210"
@@ -103,13 +79,11 @@ function EmployeeDetail() {
 
           <div className="form-group">
             <label>Date of Birth</label>
-
             <input
               type="date"
               defaultValue="2000-06-15"
             />
           </div>
-
 
           <div className="form-group">
             <label>Address</label>
@@ -328,16 +302,10 @@ function EmployeeDetail() {
               View
             </button>
           </div>
-
         </div>
-
       </div>
 
-
-      {/* Account Status */}
-
       <div className="dashboard-card">
-
         <div className="card-header">
           <div>
             <h2>Account Status</h2>
@@ -345,12 +313,9 @@ function EmployeeDetail() {
           </div>
         </div>
 
-
         <div className="profile-grid">
-
           <div className="form-group">
             <label>Account Status</label>
-
             <select defaultValue="active">
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -360,19 +325,14 @@ function EmployeeDetail() {
 
           <div className="form-group">
             <label>Role</label>
-
             <select defaultValue="employee">
               <option value="employee">Employee</option>
               <option value="admin">Admin / HR</option>
             </select>
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }
-
 export default EmployeeDetail;
