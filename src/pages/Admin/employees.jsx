@@ -230,17 +230,12 @@ function Employees() {
             <span className="status-badge present">
               Active
             </span>
-
             <button className="text-button">
               View
             </button>
-
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }
